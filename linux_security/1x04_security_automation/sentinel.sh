@@ -5,7 +5,7 @@
 
 # Function to log events in JSON format
 log() {
-    timestamp=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+    timestamp=$(date -u +%FT%TZ)
     printf '{"timestamp": "%s", "component": "%s", "target": "%s", "status": "%s", "details": "%s"}\n' \
         "$timestamp" "$1" "$2" "$3" "$4" >> /var/log/sentinel.log
 }
