@@ -28,6 +28,26 @@ check_integrity() {
     done
 }
 
+# Function to check for rogue processes listening on ports not in the allowed list and kill them(task 3)
+check_ports() {
+	for port in $(ss -lntH | awk '{print $4}' | awk -F: '{print $NF}'); do
+		found=0
+		for allowed in "${ALLOWED_PORTS[@]}"; do
+			if [ "$port" = "$allowed" ]; then
+				found=1
+			fi
+		done
+		if [ "$found" = 0 ]; then
+			pid=$(ss -lntpH | grep ":$port " | grep -oP 'pid=\K[0-9]+')
+			if [ -n "$pid" ]; then
+				kill -9 "$pid"
+				echo "ALERT: Killed rogue process on port $port"
+			fi
+		fi
+	done
+}
+
 # Main script execution
 check_services
 check_integrity
+check_ports
