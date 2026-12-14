@@ -1,26 +1,40 @@
 #!/bin/bash
 
-# 1. Fail-Safe : vérification des privilèges root
+# Vérification des privilèges root
 if [[ "$EUID" -ne 0 ]]; then
-    echo "Error: This script must be run as root." >&2
+    echo "[ERROR] This script must be run as root (use sudo)." >&2
     exit 1
 fi
 
-# 2. Résolution du répertoire du projet
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+LOG_FILE="/var/log/hardening.log"
 
-# 3. Chargement de la configuration
-source "$SCRIPT_DIR/config/harden.cfg"
-
-# 4. Fonction de journalisation
 log() {
-    echo "[$(date '+%Y-%m-%d %H:%M:%S')] $1" >> /var/log/hardening.log
+    echo "$(date '+%Y-%m-%d %H:%M:%S') - $1" >> "$LOG_FILE"
 }
 
-log "Hardening framework initialized"
+# Chargement de la configuration (racine ou dossier config/)
+if [[ -s "$SCRIPT_DIR/harden.cfg" ]]; then
+    source "$SCRIPT_DIR/harden.cfg"
+else
+    echo "[ERROR] Configuration file harden.cfg is missing or empty." >&2
+    exit 1
+fi
 
-# 5. Chargement des bibliothèques
+# Chargement des modules
+source "$SCRIPT_DIR/lib/audit.sh"
 source "$SCRIPT_DIR/lib/network.sh"
 source "$SCRIPT_DIR/lib/ssh.sh"
 source "$SCRIPT_DIR/lib/identity.sh"
 source "$SCRIPT_DIR/lib/system.sh"
+
+# Exécution du durcissement
+harden_network
+harden_ssh
+harden_identity
+harden_system
+
+audit_log "INFO" "Hardening procedure completed successfully."
+
+# Génération du rapport final
+generate_audit_report
